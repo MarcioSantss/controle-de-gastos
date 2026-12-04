@@ -4,6 +4,7 @@ verificarAutenticacao();
 let transacoes = [];
 let categorias = [];
 let gastosChartInstance = null;
+let transacaoEmEdicaoId = null;
 
 window.onload = async () => {
     const nomeUsuario = obterUsuarioSalvo();
@@ -179,13 +180,23 @@ function renderizarTabelaTransacoes() {
         tdValor.textContent = `${sinal}${formatarMoeda(t.valor)}`;
 
         const tdAcoes = document.createElement('td');
+        tdAcoes.style.whiteSpace = 'nowrap';
+
+        const btnEdit = document.createElement('button');
+        btnEdit.type = 'button';
+        btnEdit.title = 'Editar lançamento';
+        btnEdit.style.cssText = 'background:none; border:none; cursor:pointer; font-size:1.05rem; margin-right:8px;';
+        btnEdit.textContent = '✏️';
+        btnEdit.addEventListener('click', () => iniciarEdicaoTransacao(t));
+
         const btnDel = document.createElement('button');
         btnDel.type = 'button';
         btnDel.title = 'Excluir lançamento';
         btnDel.style.cssText = 'background:none; border:none; cursor:pointer; font-size:1.1rem;';
         btnDel.textContent = '🗑️';
         btnDel.addEventListener('click', () => deletarTransacao(t.id));
-        tdAcoes.appendChild(btnDel);
+
+        tdAcoes.append(btnEdit, btnDel);
 
         tr.append(tdData, tdDesc, tdCat, tdTipo, tdValor, tdAcoes);
         tbody.appendChild(tr);
@@ -253,6 +264,29 @@ function renderizarGraficoGastos() {
     });
 }
 
+function iniciarEdicaoTransacao(transacao) {
+    transacaoEmEdicaoId = transacao.id;
+    document.getElementById('txtDescricao').value = transacao.descricao;
+    document.getElementById('txtValor').value = transacao.valor;
+    document.getElementById('txtTipo').value = transacao.tipo;
+    document.getElementById('txtCategoria').value = transacao.categoria;
+    document.getElementById('txtData').value = transacao.data;
+
+    document.getElementById('formTransacaoTitulo').textContent = '✏️ Editar Transação';
+    document.getElementById('btnSalvarTransacao').textContent = 'Atualizar Lançamento';
+    document.getElementById('btnCancelarEdicao').style.display = 'inline-block';
+    document.getElementById('txtDescricao').focus();
+}
+
+function cancelarEdicao() {
+    transacaoEmEdicaoId = null;
+    document.getElementById('formTransacao').reset();
+    document.getElementById('txtData').value = new Date().toISOString().split('T')[0];
+    document.getElementById('formTransacaoTitulo').textContent = '➕ Nova Transação';
+    document.getElementById('btnSalvarTransacao').textContent = 'Salvar Lançamento';
+    document.getElementById('btnCancelarEdicao').style.display = 'none';
+}
+
 async function addTransacaoReal(event) {
     event.preventDefault();
 
@@ -263,9 +297,13 @@ async function addTransacaoReal(event) {
     const dataInput = document.getElementById('txtData').value;
     const data = dataInput || new Date().toISOString().split('T')[0];
 
+    const isEditing = transacaoEmEdicaoId !== null;
+    const url = isEditing ? `${API_URL}/transacoes/${transacaoEmEdicaoId}` : `${API_URL}/transacoes/`;
+    const method = isEditing ? 'PUT' : 'POST';
+
     try {
-        const response = await fetch(`${API_URL}/transacoes/`, {
-            method: 'POST',
+        const response = await fetch(url, {
+            method,
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${obterTokenSalvo()}`
@@ -278,11 +316,10 @@ async function addTransacaoReal(event) {
             return;
         }
         if (!response.ok) {
-            throw new Error(await lerErroApi(response, "Falha ao salvar o lançamento."));
+            throw new Error(await lerErroApi(response, isEditing ? "Falha ao atualizar o lançamento." : "Falha ao salvar o lançamento."));
         }
 
-        document.getElementById('formTransacao').reset();
-        document.getElementById('txtData').value = new Date().toISOString().split('T')[0];
+        cancelarEdicao();
         await carregarTransacoes();
     } catch (error) {
         alert(`Erro: ${traduzirErroRede(error)}`);
@@ -306,6 +343,9 @@ async function deletarTransacao(id) {
             throw new Error(await lerErroApi(response, "Não foi possível excluir."));
         }
 
+        if (transacaoEmEdicaoId === id) {
+            cancelarEdicao();
+        }
         await carregarTransacoes();
     } catch (error) {
         alert(traduzirErroRede(error));

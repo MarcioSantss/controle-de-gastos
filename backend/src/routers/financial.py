@@ -82,6 +82,27 @@ def criar_transacao(
     return novo_gasto
 
 
+@router.put("/transacoes/{id}", response_model=GastoResponse)
+def atualizar_transacao(
+    id: int,
+    dados: GastoCreate,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(obter_usuario_por_token),
+):
+    gasto = db.query(Gasto).filter(Gasto.id == id, Gasto.user_id == user_id).first()
+    if not gasto:
+        raise HTTPException(status_code=404, detail="Lançamento não encontrado.")
+
+    gasto.descricao = dados.descricao.strip()
+    gasto.valor = dados.valor
+    gasto.tipo = dados.tipo
+    gasto.categoria = dados.categoria
+    gasto.data = dados.data
+    db.commit()
+    db.refresh(gasto)
+    return gasto
+
+
 @router.delete("/transacoes/{id}")
 def deletar_transacao(
     id: int,
