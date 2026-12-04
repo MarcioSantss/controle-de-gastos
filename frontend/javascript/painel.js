@@ -208,22 +208,27 @@ function renderizarGraficoGastos() {
     const emptyState = document.getElementById('chartEmptyState');
     if (!canvas || typeof Chart === 'undefined') return;
 
-    const gastosPorCategoria = {};
-    transacoes
-        .filter(t => t.tipo === 'saida')
-        .forEach(t => {
-            gastosPorCategoria[t.categoria] = (gastosPorCategoria[t.categoria] || 0) + t.valor;
-        });
+    const grupos = {};
+    transacoes.forEach(t => {
+        const chave = `${t.tipo}::${t.categoria}`;
+        if (!grupos[chave]) {
+            grupos[chave] = {
+                label: `${t.categoria} (${t.tipo === 'entrada' ? 'Entrada' : 'Saída'})`,
+                tipo: t.tipo,
+                valor: 0
+            };
+        }
+        grupos[chave].valor += t.valor;
+    });
 
-    const labels = Object.keys(gastosPorCategoria);
-    const valores = Object.values(gastosPorCategoria);
+    const itens = Object.values(grupos);
 
     if (gastosChartInstance) {
         gastosChartInstance.destroy();
         gastosChartInstance = null;
     }
 
-    if (labels.length === 0) {
+    if (itens.length === 0) {
         canvas.style.display = 'none';
         if (emptyState) emptyState.style.display = 'block';
         return;
@@ -232,22 +237,31 @@ function renderizarGraficoGastos() {
     if (emptyState) emptyState.style.display = 'none';
     canvas.style.display = 'block';
 
+    const tonsVerdes = ['#10b981', '#34d399', '#059669', '#6ee7b7', '#047857'];
+    const tonsVermelhos = ['#ef4444', '#f87171', '#dc2626', '#fca5a5', '#b91c1c'];
+    let idxVerde = 0;
+    let idxVermelho = 0;
+
+    const labels = itens.map(item => item.label);
+    const valores = itens.map(item => item.valor);
+    const cores = itens.map(item => {
+        if (item.tipo === 'entrada') {
+            const cor = tonsVerdes[idxVerde % tonsVerdes.length];
+            idxVerde += 1;
+            return cor;
+        }
+        const cor = tonsVermelhos[idxVermelho % tonsVermelhos.length];
+        idxVermelho += 1;
+        return cor;
+    });
+
     gastosChartInstance = new Chart(canvas, {
         type: 'doughnut',
         data: {
             labels,
             datasets: [{
                 data: valores,
-                backgroundColor: [
-                    '#10b981',
-                    '#3b82f6',
-                    '#f59e0b',
-                    '#ef4444',
-                    '#8b5cf6',
-                    '#ec4899',
-                    '#14b8a6',
-                    '#64748b'
-                ],
+                backgroundColor: cores,
                 borderWidth: 0
             }]
         },
