@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinançasPro - Autenticação</title>
+    <link rel="stylesheet" href="css/auth.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="auth-container">
+        <div class="auth-sidebar">
+            <div class="brand">
+                <span class="brand-icon">💰</span>
+                <span class="brand-name">FinançasPro</span>
+            </div>
+            <div class="sidebar-content">
+                <h2>Assuma o controle do seu dinheiro de forma inteligente.</h2>
+                <p>Monitore gastos, defina metas e veja seu patrimônio crescer em uma plataforma simples e elegante.</p>
+            </div>
+            <div class="sidebar-footer">
+                <p>© 2026 FinançasPro. Todos os direitos reservados.</p>
+            </div>
+        </div>
+
+        <div class="auth-form-box">
+            <div class="form-wrapper">
+                <div class="form-header">
+                    <h1 id="authTitle">Seja bem-vindo de volta</h1>
+                    <p id="authSubtitle">Insira suas credenciais para acessar sua conta</p>
+                </div>
+
+                <form id="authForm" onsubmit="handleAuth(event)">
+                    <div class="input-group" id="nameGroup" style="display: none;">
+                        <label for="regName">Nome Completo</label>
+                        <div class="input-field">
+                            <span class="field-icon">👤</span>
+                            <input type="text" id="regName" placeholder="Ex: João Silva">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="authEmail">E-mail</label>
+                        <div class="input-field">
+                            <span class="field-icon">✉️</span>
+                            <input type="email" id="authEmail" placeholder="seu@email.com" required>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <div class="label-wrapper">
+                            <label for="authPassword">Senha</label>
+                            <a href="#" class="forgot-link" id="forgotLink">Esqueceu a senha?</a>
+                        </div>
+                        <div class="input-field">
+                            <span class="field-icon">🔒</span>
+                            <input type="password" id="authPassword" placeholder="••••••••" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit" id="btnSubmit">
+                        <span id="btnText">Acessar Painel</span>
+                    </button>
+                </form>
+
+                <div class="form-footer">
+                    <p><span id="toggleText">Não tem uma conta?</span> <a id="toggleAuthMode" onclick="toggleAuthMode()">Cadastre-se gratuitamente</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="javascript/utils.js"></script>
+    <script src="javascript/script.js"></script>
+</body>
+</html>

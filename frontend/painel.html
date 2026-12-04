@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinançasPro - Dashboard</title>
+    <link rel="stylesheet" href="css/painel.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <div class="layout-container">
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-icon">💰</span>
+                <span class="brand-name">FinançasPro</span>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" onclick="switchTab('dashboard', event)">
+                    <span class="nav-icon">📊</span> Dashboard
+                </a>
+                <a href="#" class="nav-item" onclick="switchTab('categorias', event)">
+                    <span class="nav-icon">🏷️</span> Categorias
+                </a>
+                <a href="#" class="nav-item" onclick="switchTab('perfil', event)">
+                    <span class="nav-icon">⚙️</span> Meu Perfil
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="btn-logout" onclick="logoutVisual()">
+                    <span class="nav-icon">🚪</span> Sair
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h1 id="pageTitle">Visão Geral</h1>
+                    <p class="subtitle">Bem-vindo de volta, <span id="userName">Usuário</span>!</p>
+                </div>
+                <div class="env-badge" id="envBadge">
+                    <span class="status-dot"></span> Conectando à API...
+                </div>
+            </header>
+
+            <section id="sec-dashboard" class="content-section active">
+                
+                <div class="summary-cards">
+                    <div class="card card-entrada">
+                        <div class="card-header">
+                            <span class="card-title">Total Entradas</span>
+                            <span class="card-icon">⬆️</span>
+                        </div>
+                        <div class="card-value">R$ 0,00</div>
+                    </div>
+                    
+                    <div class="card card-saida">
+                        <div class="card-header">
+                            <span class="card-title">Total Saídas</span>
+                            <span class="card-icon">⬇️</span>
+                        </div>
+                        <div class="card-value">R$ 0,00</div>
+                    </div>
+                    
+                    <div class="card card-saldo">
+                        <div class="card-header">
+                            <span class="card-title">Saldo Líquido</span>
+                            <span class="card-icon">💎</span>
+                        </div>
+                        <div class="card-value">R$ 0,00</div>
+                    </div>
+                </div>
+
+                <div class="grid-2col">
+                    <div class="panel-box">
+                        <h2>➕ Nova Transação</h2>
+                        <form id="formTransacao" class="quick-form" onsubmit="addTransacaoReal(event)">
+                            <div class="form-group">
+                                <label for="txtDescricao">Descrição</label>
+                                <input type="text" id="txtDescricao" placeholder="Ex: Supermercado" required>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="txtValor">Valor (R$)</label>
+                                    <input type="number" step="0.01" min="0.01" id="txtValor" placeholder="0.00" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="txtTipo">Tipo</label>
+                                    <select id="txtTipo" required>
+                                        <option value="saida">Saída</option>
+                                        <option value="entrada">Entrada</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="txtCategoria">Categoria</label>
+                                    <select id="txtCategoria" required>
+                                        <option value="" disabled selected>Carregando...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="txtData">Data do Lançamento</label>
+                                    <input type="date" id="txtData" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary" id="btnSalvarTransacao">Salvar Lançamento</button>
+                        </form>
+                    </div>
+
+                    <div class="panel-box">
+                        <h2>🥧 Distribuição de Gastos</h2>
+                        <div class="chart-container">
+                            <canvas id="gastosChart" style="display: none;"></canvas>
+                            <div class="placeholder-text" id="chartEmptyState">Adicione saídas para visualizar o gráfico.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-box mt-20">
+                    <div class="flex-between">
+                        <h2>📋 Últimas Transações</h2>
+                        <button class="btn-secondary" onclick="exportarCSV()">Exportar CSV</button>
+                    </div>
+                    <div class="table-responsive mt-15" tabindex="0" role="region" aria-label="Últimas Transações">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Descrição</th>
+                                    <th>Categoria</th>
+                                    <th>Tipo</th>
+                                    <th>Valor</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="6" style="text-align:center; color: var(--text-secondary);">Carregando transações...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="sec-categorias" class="content-section">
+                <div class="panel-box">
+                    <h2>🏷️ Categorias Disponíveis</h2>
+                    <p class="text-muted mt-10">Categorias integradas à sua conta para classificar entradas e saídas.</p>
+                    <div id="listaCategorias" class="categories-grid mt-20"></div>
+                </div>
+            </section>
+
+            <section id="sec-perfil" class="content-section">
+                <div class="panel-box">
+                    <h2>⚙️ Meu Perfil</h2>
+                    <div class="profile-info mt-20">
+                        <p><strong>Nome:</strong> <span id="perfilNome">-</span></p>
+                        <p class="mt-10"><strong>E-mail:</strong> <span id="perfilEmail">-</span></p>
+                        <p class="mt-10"><strong>API conectada:</strong> <span id="perfilApi">-</span></p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="javascript/utils.js"></script>
+    <script src="javascript/painel.js"></script>
+</body>
+</html>

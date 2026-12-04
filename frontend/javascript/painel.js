@@ -1,0 +1,352 @@
+// Garante a segurança: se tentar acessar sem token, volta para o login
+verificarAutenticacao();
+
+let transacoes = [];
+let categorias = [];
+let gastosChartInstance = null;
+
+window.onload = async () => {
+    const nomeUsuario = obterUsuarioSalvo();
+    document.getElementById('userName').textContent = nomeUsuario;
+
+    // Preenche aba de perfil
+    const perfilNome = document.getElementById('perfilNome');
+    const perfilEmail = document.getElementById('perfilEmail');
+    const perfilApi = document.getElementById('perfilApi');
+    if (perfilNome) perfilNome.textContent = nomeUsuario;
+    if (perfilEmail) perfilEmail.textContent = obterEmailSalvo() || "Não informado";
+    if (perfilApi) perfilApi.textContent = API_URL;
+
+    // Define data padrão como hoje
+    const txtData = document.getElementById('txtData');
+    if (txtData && !txtData.value) {
+        txtData.value = new Date().toISOString().split('T')[0];
+    }
+
+    await carregarCategorias();
+    await carregarTransacoes();
+};
+
+function atualizarStatusApi(online) {
+    const badge = document.getElementById('envBadge');
+    if (!badge) return;
+
+    badge.classList.remove('online', 'offline');
+    if (online) {
+        badge.classList.add('online');
+        badge.innerHTML = '<span class="status-dot"></span> API Online';
+    } else {
+        badge.classList.add('offline');
+        badge.innerHTML = '<span class="status-dot"></span> API Offline';
+    }
+}
+
+async function carregarCategorias() {
+    try {
+        const response = await fetch(`${API_URL}/categorias/`, {
+            method: 'GET',
+            headers: { 'Authorization': `Bearer ${obterTokenSalvo()}` }
+        });
+
+        if (response.status === 401) {
+            encerrarSessao();
+            return;
+        }
+        if (!response.ok) throw new Error(await lerErroApi(response, "Erro ao carregar categorias."));
+
+        categorias = await response.json();
+        atualizarStatusApi(true);
+        povoarSelectCategorias();
+        renderizarListaCategorias();
+    } catch (error) {
+        atualizarStatusApi(false);
+        console.error(traduzirErroRede(error));
+    }
+}
+
+function povoarSelectCategorias() {
+    const select = document.getElementById('txtCategoria');
+    if (!select) return;
+
+    select.innerHTML = '<option value="" disabled selected>Selecione uma categoria</option>';
+
+    categorias.forEach(cat => {
+        const option = document.createElement('option');
+        option.value = cat.nome;
+        option.textContent = `${cat.icone} ${cat.nome}`;
+        select.appendChild(option);
+    });
+}
+
+function renderizarListaCategorias() {
+    const container = document.getElementById('listaCategorias');
+    if (!container) return;
+
+    container.innerHTML = '';
+    categorias.forEach(cat => {
+        const chip = document.createElement('div');
+        chip.className = 'category-chip';
+        chip.textContent = `${cat.icone} ${cat.nome}`;
+        container.appendChild(chip);
+    });
+}
+
+async function carregarTransacoes() {
+    try {
+        const response = await fetch(`${API_URL}/transacoes/`, {
+            method: 'GET',
+            headers: { 'Authorization': `Bearer ${obterTokenSalvo()}` }
+        });
+
+        if (response.status === 401) {
+            encerrarSessao();
+            return;
+        }
+        if (!response.ok) throw new Error(await lerErroApi(response, "Erro ao carregar transações."));
+
+        transacoes = await response.json();
+        atualizarStatusApi(true);
+
+        calcularResumoFinanceiro();
+        renderizarTabelaTransacoes();
+        renderizarGraficoGastos();
+    } catch (error) {
+        atualizarStatusApi(false);
+        console.error(traduzirErroRede(error));
+        const tbody = document.querySelector('.data-table tbody');
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--danger);">${traduzirErroRede(error)}</td></tr>`;
+        }
+    }
+}
+
+function calcularResumoFinanceiro() {
+    let totalEntradas = 0;
+    let totalSaidas = 0;
+
+    transacoes.forEach(t => {
+        if (t.tipo === 'entrada') {
+            totalEntradas += t.valor;
+        } else {
+            totalSaidas += t.valor;
+        }
+    });
+
+    const saldoLiquido = totalEntradas - totalSaidas;
+
+    document.querySelector('.card-entrada .card-value').textContent = formatarMoeda(totalEntradas);
+    document.querySelector('.card-saida .card-value').textContent = formatarMoeda(totalSaidas);
+
+    const cardSaldo = document.querySelector('.card-saldo .card-value');
+    cardSaldo.textContent = formatarMoeda(saldoLiquido);
+    cardSaldo.style.color = saldoLiquido >= 0 ? '#10b981' : '#ef4444';
+}
+
+function renderizarTabelaTransacoes() {
+    const tbody = document.querySelector('.data-table tbody');
+    if (!tbody) return;
+
+    if (transacoes.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-secondary);">Nenhum lançamento encontrado. Comece adicionando um acima!</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = '';
+
+    transacoes.forEach(t => {
+        const dataObj = new Date(`${t.data}T00:00:00`);
+        const dataFormatada = Number.isNaN(dataObj.getTime()) ? t.data : dataObj.toLocaleDateString('pt-BR');
+        const classeTipo = t.tipo === 'entrada' ? 'text-success' : 'text-danger';
+        const sinal = t.tipo === 'entrada' ? '' : '- ';
+
+        const tr = document.createElement('tr');
+
+        const tdData = document.createElement('td');
+        tdData.textContent = dataFormatada;
+
+        const tdDesc = document.createElement('td');
+        tdDesc.textContent = t.descricao;
+
+        const tdCat = document.createElement('td');
+        tdCat.textContent = t.categoria;
+
+        const tdTipo = document.createElement('td');
+        tdTipo.className = classeTipo;
+        tdTipo.textContent = t.tipo.toUpperCase();
+
+        const tdValor = document.createElement('td');
+        tdValor.className = `font-bold ${classeTipo}`;
+        tdValor.textContent = `${sinal}${formatarMoeda(t.valor)}`;
+
+        const tdAcoes = document.createElement('td');
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.title = 'Excluir lançamento';
+        btnDel.style.cssText = 'background:none; border:none; cursor:pointer; font-size:1.1rem;';
+        btnDel.textContent = '🗑️';
+        btnDel.addEventListener('click', () => deletarTransacao(t.id));
+        tdAcoes.appendChild(btnDel);
+
+        tr.append(tdData, tdDesc, tdCat, tdTipo, tdValor, tdAcoes);
+        tbody.appendChild(tr);
+    });
+}
+
+function renderizarGraficoGastos() {
+    const canvas = document.getElementById('gastosChart');
+    const emptyState = document.getElementById('chartEmptyState');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    const gastosPorCategoria = {};
+    transacoes
+        .filter(t => t.tipo === 'saida')
+        .forEach(t => {
+            gastosPorCategoria[t.categoria] = (gastosPorCategoria[t.categoria] || 0) + t.valor;
+        });
+
+    const labels = Object.keys(gastosPorCategoria);
+    const valores = Object.values(gastosPorCategoria);
+
+    if (gastosChartInstance) {
+        gastosChartInstance.destroy();
+        gastosChartInstance = null;
+    }
+
+    if (labels.length === 0) {
+        canvas.style.display = 'none';
+        if (emptyState) emptyState.style.display = 'block';
+        return;
+    }
+
+    if (emptyState) emptyState.style.display = 'none';
+    canvas.style.display = 'block';
+
+    gastosChartInstance = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{
+                data: valores,
+                backgroundColor: [
+                    '#10b981',
+                    '#3b82f6',
+                    '#f59e0b',
+                    '#ef4444',
+                    '#8b5cf6',
+                    '#ec4899',
+                    '#14b8a6',
+                    '#64748b'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: { color: '#f4f4f5', boxWidth: 12 }
+                }
+            }
+        }
+    });
+}
+
+async function addTransacaoReal(event) {
+    event.preventDefault();
+
+    const descricao = document.getElementById('txtDescricao').value.trim();
+    const valor = parseFloat(document.getElementById('txtValor').value);
+    const tipo = document.getElementById('txtTipo').value;
+    const categoria = document.getElementById('txtCategoria').value;
+    const dataInput = document.getElementById('txtData').value;
+    const data = dataInput || new Date().toISOString().split('T')[0];
+
+    try {
+        const response = await fetch(`${API_URL}/transacoes/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${obterTokenSalvo()}`
+            },
+            body: JSON.stringify({ descricao, valor, tipo, categoria, data })
+        });
+
+        if (response.status === 401) {
+            encerrarSessao();
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(await lerErroApi(response, "Falha ao salvar o lançamento."));
+        }
+
+        document.getElementById('formTransacao').reset();
+        document.getElementById('txtData').value = new Date().toISOString().split('T')[0];
+        await carregarTransacoes();
+    } catch (error) {
+        alert(`Erro: ${traduzirErroRede(error)}`);
+    }
+}
+
+async function deletarTransacao(id) {
+    if (!confirm("Tem certeza que deseja excluir este lançamento?")) return;
+
+    try {
+        const response = await fetch(`${API_URL}/transacoes/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${obterTokenSalvo()}` }
+        });
+
+        if (response.status === 401) {
+            encerrarSessao();
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(await lerErroApi(response, "Não foi possível excluir."));
+        }
+
+        await carregarTransacoes();
+    } catch (error) {
+        alert(traduzirErroRede(error));
+    }
+}
+
+function exportarCSV() {
+    if (transacoes.length === 0) {
+        alert("Não há transações para exportar.");
+        return;
+    }
+    const cabecalho = "Data,Descricao,Categoria,Tipo,Valor\n";
+    const linhas = transacoes.map(t =>
+        `${t.data},"${String(t.descricao).replace(/"/g, '""')}",${t.categoria},${t.tipo},${t.valor}`
+    ).join("\n");
+    const blob = new Blob([cabecalho + linhas], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'transacoes-financaspro.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+function formatarMoeda(valor) {
+    return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function switchTab(tabId, evt) {
+    if (evt) evt.preventDefault();
+
+    document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+
+    const activeSection = document.getElementById(`sec-${tabId}`);
+    if (activeSection) activeSection.classList.add('active');
+    if (evt && evt.currentTarget) evt.currentTarget.classList.add('active');
+}
+
+function logoutVisual() {
+    if (confirm("Deseja realmente sair da conta?")) {
+        encerrarSessao();
+    }
+}
