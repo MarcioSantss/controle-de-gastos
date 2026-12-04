@@ -30,6 +30,7 @@ ENV/src/
 .env
 .env.local
 .env.*
+!.env.copy
 *.db
 *.local
 chaves.txt
