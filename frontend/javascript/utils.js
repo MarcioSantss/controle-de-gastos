@@ -8,6 +8,30 @@ const API_URL = isLocalHost
     ? "http://127.0.0.1:8000"
     : "https://controllerforgasts.onrender.com";
 
+let supabaseClient = null;
+let supabaseInitPromise = null;
+
+async function initSupabaseClient() {
+    if (supabaseInitPromise) return supabaseInitPromise;
+
+    supabaseInitPromise = (async () => {
+        try {
+            const response = await fetch(`${API_URL}/config`);
+            if (!response.ok) return null;
+            const cfg = await response.json();
+            if (cfg.supabaseEnabled && cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) {
+                supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+                return supabaseClient;
+            }
+        } catch (err) {
+            console.warn("Configuração Supabase indisponível, usando modo local.", err);
+        }
+        return null;
+    })();
+
+    return supabaseInitPromise;
+}
+
 // Salva os dados de autenticação no navegador após um login bem-sucedido
 function guardarSessao(token, usuario, email) {
     localStorage.setItem("@FinancasPro:token", token);
@@ -31,7 +55,15 @@ function obterEmailSalvo() {
 }
 
 // Limpa os dados do navegador quando o usuário clica em "Sair"
-function encerrarSessao() {
+async function encerrarSessao() {
+    try {
+        const client = await initSupabaseClient();
+        if (client) {
+            await client.auth.signOut();
+        }
+    } catch (err) {
+        console.warn("Erro ao encerrar sessão no Supabase:", err);
+    }
     localStorage.removeItem("@FinancasPro:token");
     localStorage.removeItem("@FinancasPro:usuario");
     localStorage.removeItem("@FinancasPro:email");

@@ -7,6 +7,18 @@ let gastosChartInstance = null;
 let transacaoEmEdicaoId = null;
 
 window.onload = async () => {
+    const client = await initSupabaseClient();
+    if (client) {
+        const { data } = await client.auth.getSession();
+        if (!data || !data.session) {
+            await encerrarSessao();
+            return;
+        }
+        const user = data.session.user;
+        const nomeSupa = (user.user_metadata && user.user_metadata.nome) || obterUsuarioSalvo();
+        guardarSessao(data.session.access_token, nomeSupa, user.email || obterEmailSalvo());
+    }
+
     const nomeUsuario = obterUsuarioSalvo();
     document.getElementById('userName').textContent = nomeUsuario;
 
@@ -399,8 +411,8 @@ function switchTab(tabId, evt) {
     if (evt && evt.currentTarget) evt.currentTarget.classList.add('active');
 }
 
-function logoutVisual() {
+async function logoutVisual() {
     if (confirm("Deseja realmente sair da conta?")) {
-        encerrarSessao();
+        await encerrarSessao();
     }
 }

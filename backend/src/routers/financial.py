@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Header, status
 from sqlalchemy.orm import Session
+from src.config import settings
 from src.database import get_db
 from src.models import Gasto, User
 from src.schemas import GastoCreate, GastoResponse
-from src.security import decode_access_token
+from src.security import decode_access_token, verify_supabase_token
 
 router = APIRouter(tags=["Painel Financeiro"])
 
@@ -19,6 +20,35 @@ def obter_usuario_por_token(
         )
 
     token = authorization.split(" ", 1)[1].strip()
+
+    if settings.SUPABASE_URL and settings.SUPABASE_ANON_KEY:
+        supa_user = verify_supabase_token(token)
+        if supa_user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Sessão do Supabase expirada ou inválida. Faça login novamente.",
+            )
+
+        usuario = db.query(User).filter(User.supabase_id == supa_user["supabase_id"]).first()
+        if not usuario and supa_user["email"]:
+            usuario = db.query(User).filter(User.email == supa_user["email"]).first()
+            if usuario:
+                usuario.supabase_id = supa_user["supabase_id"]
+                db.commit()
+
+        if not usuario:
+            usuario = User(
+                supabase_id=supa_user["supabase_id"],
+                nome=supa_user["nome"],
+                email=supa_user["email"] or f"{supa_user['supabase_id']}@supabase.local",
+                hashed_password=None,
+            )
+            db.add(usuario)
+            db.commit()
+            db.refresh(usuario)
+
+        return usuario.id
+
     user_id = decode_access_token(token)
     if user_id is None:
         raise HTTPException(

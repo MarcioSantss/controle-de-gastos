@@ -1,4 +1,54 @@
 let isRegisterMode = false;
+let isRecoveryMode = false;
+
+function getAuthRedirectUrl() {
+    return `${window.location.origin}/app/index.html`;
+}
+
+function enterRecoveryMode() {
+    isRecoveryMode = true;
+    isRegisterMode = false;
+
+    const authTitle = document.getElementById('authTitle');
+    const authSubtitle = document.getElementById('authSubtitle');
+    const nameGroup = document.getElementById('nameGroup');
+    const emailInput = document.getElementById('authEmail');
+    const emailGroup = emailInput ? emailInput.closest('.input-group') : null;
+    const forgotLink = document.getElementById('forgotLink');
+    const btnText = document.getElementById('btnText');
+    const formFooter = document.querySelector('.form-footer');
+
+    authTitle.textContent = "Definir nova senha";
+    authSubtitle.textContent = "Digite sua nova senha abaixo para recuperar o acesso";
+    nameGroup.style.display = "none";
+    document.getElementById('regName').required = false;
+    if (emailGroup) emailGroup.style.display = "none";
+    if (emailInput) emailInput.required = false;
+    forgotLink.style.display = "none";
+    btnText.textContent = "Salvar Nova Senha";
+    if (formFooter) formFooter.style.display = "none";
+}
+
+function exitRecoveryMode() {
+    isRecoveryMode = false;
+
+    const authTitle = document.getElementById('authTitle');
+    const authSubtitle = document.getElementById('authSubtitle');
+    const emailInput = document.getElementById('authEmail');
+    const emailGroup = emailInput ? emailInput.closest('.input-group') : null;
+    const forgotLink = document.getElementById('forgotLink');
+    const btnText = document.getElementById('btnText');
+    const formFooter = document.querySelector('.form-footer');
+
+    authTitle.textContent = "Seja bem-vindo de volta";
+    authSubtitle.textContent = "Insira suas credenciais para acessar sua conta";
+    if (emailGroup) emailGroup.style.display = "flex";
+    if (emailInput) emailInput.required = true;
+    forgotLink.style.display = "block";
+    btnText.textContent = "Acessar Painel";
+    if (formFooter) formFooter.style.display = "block";
+    document.getElementById('authPassword').value = "";
+}
 
 function toggleAuthMode() {
     isRegisterMode = !isRegisterMode;
@@ -34,12 +84,44 @@ function toggleAuthMode() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    const client = await initSupabaseClient();
+
+    if (client) {
+        if (window.location.hash.includes('type=recovery')) {
+            enterRecoveryMode();
+        }
+        client.auth.onAuthStateChange((event) => {
+            if (event === 'PASSWORD_RECOVERY') {
+                enterRecoveryMode();
+            }
+        });
+    }
+
     const forgotLink = document.getElementById('forgotLink');
     if (forgotLink) {
-        forgotLink.addEventListener('click', (e) => {
+        forgotLink.addEventListener('click', async (e) => {
             e.preventDefault();
-            alert("Recuperação de senha ainda não disponível. Crie uma nova conta ou contate o suporte.");
+            const supa = await initSupabaseClient();
+            if (!supa) {
+                alert("Recuperação de senha requer o Supabase Auth configurado.");
+                return;
+            }
+            const emailDigitado = document.getElementById('authEmail').value.trim();
+            const email = emailDigitado || prompt("Digite o e-mail da sua conta para receber o link de recuperação:");
+            if (!email) return;
+
+            const { error } = await supa.auth.resetPasswordForEmail(email, {
+                redirectTo: getAuthRedirectUrl()
+            });
+            if (error) {
+                const msg = error.message.toLowerCase().includes("rate limit")
+                    ? "Limite de envio de e-mails do Supabase atingido (2 por hora no plano padrão). Aguarde um pouco ou configure um SMTP próprio no Supabase."
+                    : error.message;
+                alert(`Ops! ${msg}`);
+            } else {
+                alert("Enviamos um link de recuperação para o seu e-mail! Abra o link no mesmo navegador.");
+            }
         });
     }
 });
@@ -55,6 +137,56 @@ async function handleAuth(event) {
     btnSubmit.style.opacity = "0.7";
 
     try {
+        const client = await initSupabaseClient();
+
+        if (client) {
+            if (isRecoveryMode) {
+                if (password.length < 6) {
+                    throw new Error("A nova senha precisa ter pelo menos 6 caracteres.");
+                }
+                const { error } = await client.auth.updateUser({ password });
+                if (error) throw new Error(error.message);
+
+                alert("Senha atualizada com sucesso! Faça login com sua nova senha.");
+                window.history.replaceState(null, "", window.location.pathname);
+                await client.auth.signOut();
+                exitRecoveryMode();
+                return;
+            }
+
+            if (isRegisterMode) {
+                const nome = document.getElementById('regName').value.trim();
+                const { data, error } = await client.auth.signUp({
+                    email,
+                    password,
+                    options: {
+                        data: { nome },
+                        emailRedirectTo: getAuthRedirectUrl()
+                    }
+                });
+                if (error) throw new Error(error.message);
+
+                if (data.session) {
+                    guardarSessao(data.session.access_token, nome || email, email);
+                    window.location.href = "painel.html";
+                } else {
+                    alert("Conta criada! Verifique seu e-mail para confirmar o cadastro e depois faça login.");
+                    toggleAuthMode();
+                }
+            } else {
+                const { data, error } = await client.auth.signInWithPassword({ email, password });
+                if (error) throw new Error(error.message);
+
+                const nomeUsuario =
+                    (data.user && data.user.user_metadata && data.user.user_metadata.nome) ||
+                    email.split("@")[0];
+                guardarSessao(data.session.access_token, nomeUsuario, data.user.email || email);
+                window.location.href = "painel.html";
+            }
+            return;
+        }
+
+        // Fallback local (caso Supabase ainda não esteja configurado no .env)
         if (isRegisterMode) {
             const nome = document.getElementById('regName').value.trim();
 

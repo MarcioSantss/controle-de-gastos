@@ -3,6 +3,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+from src.config import settings
 from src.database import engine, Base, db_connection_mode
 from src import models  # noqa: F401
 from src.routers import users, financial
@@ -30,6 +32,11 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 try:
     Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        try:
+            conn.execute(text("ALTER TABLE users ADD COLUMN supabase_id VARCHAR"))
+        except Exception:
+            pass
     db_status = f"Conectado ao banco ({db_connection_mode}) e tabelas prontas!"
 except Exception as e:
     db_status = f"Erro ao conectar ou criar tabelas: {e}"
@@ -48,4 +55,14 @@ def root():
         "status": "Backend online!",
         "database": db_status,
         "mode": db_connection_mode,
+        "supabase_auth": bool(settings.SUPABASE_URL and settings.SUPABASE_ANON_KEY),
+    }
+
+
+@app.get("/config")
+def public_config():
+    return {
+        "supabaseEnabled": bool(settings.SUPABASE_URL and settings.SUPABASE_ANON_KEY),
+        "supabaseUrl": settings.SUPABASE_URL,
+        "supabaseAnonKey": settings.SUPABASE_ANON_KEY,
     }

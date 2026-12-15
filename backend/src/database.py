@@ -10,7 +10,12 @@ SQLITE_FALLBACK_URL = "sqlite:///./financas.db"
 
 def _build_engine(url: str):
     if url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql://", 1)
+        url = url.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
+
+    if "pgbouncer=true" in url:
+        url = url.replace("?pgbouncer=true", "").replace("&pgbouncer=true", "")
 
     if url.startswith("sqlite"):
         return create_engine(url, connect_args={"check_same_thread": False}), url
