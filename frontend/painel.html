@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FinançasPro - Dashboard</title>
-    <link rel="stylesheet" href="css/painel.css?v=5">
+    <link rel="stylesheet" href="css/painel.css?v=6">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
@@ -47,8 +47,17 @@
                     <h1 id="pageTitle">Visão Geral</h1>
                     <p class="subtitle">Bem-vindo de volta, <span id="userName">Usuário</span>!</p>
                 </div>
-                <div class="env-badge" id="envBadge">
-                    <span class="status-dot"></span> Conectando à API...
+                <div class="header-actions">
+                    <div class="user-pill" onclick="switchTab('perfil')" title="Ver meu perfil">
+                        <div class="user-avatar" id="headerAvatar"></div>
+                        <div class="user-pill-info">
+                            <span class="user-pill-name" id="headerUserName">Usuário</span>
+                            <span class="user-pill-email" id="headerUserEmail">-</span>
+                        </div>
+                    </div>
+                    <div class="env-badge" id="envBadge">
+                        <span class="status-dot"></span> Conectando à API...
+                    </div>
                 </div>
             </header>
 
@@ -192,10 +201,20 @@
             <section id="sec-perfil" class="content-section">
                 <div class="panel-box">
                     <h2>⚙️ Meu Perfil</h2>
-                    <div class="profile-info mt-20">
-                        <p><strong>Nome:</strong> <span id="perfilNome">-</span></p>
-                        <p class="mt-10"><strong>E-mail:</strong> <span id="perfilEmail">-</span></p>
-                        <p class="mt-10"><strong>API conectada:</strong> <span id="perfilApi">-</span></p>
+                    <div class="profile-card mt-20">
+                        <div class="profile-avatar-wrapper">
+                            <div class="profile-avatar-lg" id="perfilAvatar"></div>
+                            <div class="profile-avatar-actions">
+                                <input type="file" id="inputFotoPerfil" accept="image/*" style="display: none;" onchange="alterarFotoPerfil(event)">
+                                <button type="button" class="btn-secondary" onclick="document.getElementById('inputFotoPerfil').click()">📷 Alterar Foto</button>
+                                <button type="button" class="btn-secondary" id="btnRemoverFoto" onclick="removerFotoPerfil()" style="display: none;">Remover</button>
+                            </div>
+                        </div>
+                        <div class="profile-info">
+                            <p><strong>Nome:</strong> <span id="perfilNome">-</span></p>
+                            <p class="mt-10"><strong>E-mail:</strong> <span id="perfilEmail">-</span></p>
+                            <p class="mt-10"><strong>API conectada:</strong> <span id="perfilApi">-</span></p>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -204,8 +223,8 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="javascript/utils.js?v=5"></script>
-    <script src="javascript/painel.js?v=5"></script>
+    <script src="javascript/utils.js?v=6"></script>
+    <script src="javascript/painel.js?v=6"></script>
 </body>
 
 </html>

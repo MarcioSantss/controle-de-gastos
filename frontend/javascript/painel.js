@@ -16,19 +16,13 @@ window.onload = async () => {
         }
         const user = data.session.user;
         const nomeSupa = (user.user_metadata && user.user_metadata.nome) || obterUsuarioSalvo();
-        guardarSessao(data.session.access_token, nomeSupa, user.email || obterEmailSalvo());
+        const avatarSupa =
+            (user.user_metadata && (user.user_metadata.avatar_url || user.user_metadata.picture)) ||
+            obterAvatarSalvo();
+        guardarSessao(data.session.access_token, nomeSupa, user.email || obterEmailSalvo(), avatarSupa);
     }
 
-    const nomeUsuario = obterUsuarioSalvo();
-    document.getElementById('userName').textContent = nomeUsuario;
-
-    // Preenche aba de perfil
-    const perfilNome = document.getElementById('perfilNome');
-    const perfilEmail = document.getElementById('perfilEmail');
-    const perfilApi = document.getElementById('perfilApi');
-    if (perfilNome) perfilNome.textContent = nomeUsuario;
-    if (perfilEmail) perfilEmail.textContent = obterEmailSalvo() || "Não informado";
-    if (perfilApi) perfilApi.textContent = API_URL;
+    await atualizarCabecalhoEPerfil();
 
     // Define data padrão como hoje
     const txtData = document.getElementById('txtData');
@@ -39,6 +33,92 @@ window.onload = async () => {
     await carregarCategorias();
     await carregarTransacoes();
 };
+
+async function atualizarCabecalhoEPerfil() {
+    const nomeUsuario = obterUsuarioSalvo();
+    const emailUsuario = obterEmailSalvo();
+    const avatarSalvo = obterAvatarSalvo();
+
+    document.getElementById('userName').textContent = nomeUsuario;
+
+    const headerUserName = document.getElementById('headerUserName');
+    const headerUserEmail = document.getElementById('headerUserEmail');
+    if (headerUserName) headerUserName.textContent = nomeUsuario;
+    if (headerUserEmail) headerUserEmail.textContent = emailUsuario || "Conta local";
+
+    const perfilNome = document.getElementById('perfilNome');
+    const perfilEmail = document.getElementById('perfilEmail');
+    const perfilApi = document.getElementById('perfilApi');
+    if (perfilNome) perfilNome.textContent = nomeUsuario;
+    if (perfilEmail) perfilEmail.textContent = emailUsuario || "Não informado";
+    if (perfilApi) perfilApi.textContent = API_URL;
+
+    const btnRemover = document.getElementById('btnRemoverFoto');
+    if (btnRemover) {
+        btnRemover.style.display = avatarSalvo ? 'inline-block' : 'none';
+    }
+
+    await Promise.all([
+        renderizarAvatar(document.getElementById('headerAvatar'), nomeUsuario, emailUsuario, avatarSalvo),
+        renderizarAvatar(document.getElementById('perfilAvatar'), nomeUsuario, emailUsuario, avatarSalvo)
+    ]);
+}
+
+function redimensionarImagemDataUrl(file, maxSize = 160) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const scale = Math.min(maxSize / img.width, maxSize / img.height, 1);
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve(canvas.toDataURL('image/jpeg', 0.8));
+            };
+            img.onerror = () => reject(new Error("Arquivo de imagem inválido."));
+            img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error("Erro ao ler o arquivo."));
+        reader.readAsDataURL(file);
+    });
+}
+
+async function alterarFotoPerfil(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    try {
+        const dataUrl = await redimensionarImagemDataUrl(file, 160);
+        const client = await initSupabaseClient();
+        if (client) {
+            const { error } = await client.auth.updateUser({ data: { avatar_url: dataUrl } });
+            if (error) throw new Error(error.message);
+        }
+        guardarSessao(obterTokenSalvo(), obterUsuarioSalvo(), obterEmailSalvo(), dataUrl);
+        await atualizarCabecalhoEPerfil();
+    } catch (error) {
+        alert(`Erro ao atualizar foto: ${traduzirErroRede(error)}`);
+    } finally {
+        event.target.value = "";
+    }
+}
+
+async function removerFotoPerfil() {
+    try {
+        const client = await initSupabaseClient();
+        if (client) {
+            const { error } = await client.auth.updateUser({ data: { avatar_url: "" } });
+            if (error) throw new Error(error.message);
+        }
+        guardarSessao(obterTokenSalvo(), obterUsuarioSalvo(), obterEmailSalvo(), "");
+        await atualizarCabecalhoEPerfil();
+    } catch (error) {
+        alert(`Erro ao remover foto: ${traduzirErroRede(error)}`);
+    }
+}
 
 function atualizarStatusApi(online) {
     const badge = document.getElementById('envBadge');

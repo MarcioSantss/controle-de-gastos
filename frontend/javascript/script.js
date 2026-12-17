@@ -98,6 +98,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    const authEmailInput = document.getElementById('authEmail');
+    const authAvatarPreview = document.getElementById('authAvatarPreview');
+    if (authEmailInput && authAvatarPreview) {
+        let timerAvatar = null;
+        const atualizarPreviewAvatar = () => {
+            const emailVal = authEmailInput.value.trim();
+            if (!emailVal || !emailVal.includes('@')) {
+                authAvatarPreview.innerHTML = '<span class="avatar-initials">👤</span>';
+                return;
+            }
+            renderizarAvatar(authAvatarPreview, emailVal.split('@')[0], emailVal, '');
+        };
+        authEmailInput.addEventListener('blur', atualizarPreviewAvatar);
+        authEmailInput.addEventListener('input', () => {
+            clearTimeout(timerAvatar);
+            timerAvatar = setTimeout(atualizarPreviewAvatar, 500);
+        });
+    }
+
     const togglePasswordBtn = document.getElementById('togglePassword');
     const authPasswordInput = document.getElementById('authPassword');
     if (togglePasswordBtn && authPasswordInput) {
@@ -192,7 +211,10 @@ async function handleAuth(event) {
                 const nomeUsuario =
                     (data.user && data.user.user_metadata && data.user.user_metadata.nome) ||
                     email.split("@")[0];
-                guardarSessao(data.session.access_token, nomeUsuario, data.user.email || email);
+                const avatarUrl =
+                    (data.user && data.user.user_metadata && (data.user.user_metadata.avatar_url || data.user.user_metadata.picture)) ||
+                    "";
+                guardarSessao(data.session.access_token, nomeUsuario, data.user.email || email, avatarUrl);
                 window.location.href = "painel.html";
             }
             return;
