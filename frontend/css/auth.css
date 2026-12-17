@@ -188,6 +188,27 @@ body {
     font-size: 0.95rem;
 }
 
+.input-field input::-ms-reveal,
+.input-field input::-ms-clear {
+    display: none;
+}
+
+.toggle-password {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.05rem;
+    opacity: 0.7;
+    padding: 4px;
+    margin-left: 8px;
+    transition: opacity 0.2s ease;
+    flex-shrink: 0;
+}
+
+.toggle-password:hover {
+    opacity: 1;
+}
+
 /* Botão */
 .btn-submit {
     width: 100%;

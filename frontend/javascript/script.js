@@ -98,6 +98,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    const togglePasswordBtn = document.getElementById('togglePassword');
+    const authPasswordInput = document.getElementById('authPassword');
+    if (togglePasswordBtn && authPasswordInput) {
+        togglePasswordBtn.addEventListener('click', () => {
+            const isHidden = authPasswordInput.type === 'password';
+            authPasswordInput.type = isHidden ? 'text' : 'password';
+            togglePasswordBtn.textContent = isHidden ? '🙈' : '👁️';
+            togglePasswordBtn.title = isHidden ? 'Ocultar senha' : 'Mostrar senha';
+            togglePasswordBtn.setAttribute('aria-label', togglePasswordBtn.title);
+        });
+    }
+
     const forgotLink = document.getElementById('forgotLink');
     if (forgotLink) {
         forgotLink.addEventListener('click', async (e) => {
