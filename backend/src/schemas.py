@@ -31,3 +31,18 @@ class GastoResponse(GastoCreate):
 
     class Config:
         from_attributes = True
+
+
+class CategoriaCreate(BaseModel):
+    nome: str = Field(min_length=1, max_length=40)
+    icone: str = Field(default="✨", max_length=8)
+
+
+class CategoriaResponse(BaseModel):
+    id: int | None = None
+    nome: str
+    icone: str
+    padrao: bool = False
+
+    class Config:
+        from_attributes = True

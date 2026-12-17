@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, Header, status
 from sqlalchemy.orm import Session
 from src.config import settings
 from src.database import get_db
-from src.models import Gasto, User
-from src.schemas import GastoCreate, GastoResponse
+from src.models import Categoria, Gasto, User
+from src.schemas import CategoriaCreate, CategoriaResponse, GastoCreate, GastoResponse
 from src.security import decode_access_token, verify_supabase_token
 
 router = APIRouter(tags=["Painel Financeiro"])
@@ -65,18 +65,73 @@ def obter_usuario_por_token(
     return user_id
 
 
-@router.get("/categorias/")
-def listar_categorias(user_id: int = Depends(obter_usuario_por_token)):
-    return [
-        {"nome": "Salário", "icone": "💰"},
-        {"nome": "Alimentação", "icone": "🍔"},
-        {"nome": "Transporte", "icone": "🚗"},
-        {"nome": "Lazer", "icone": "🎉"},
-        {"nome": "Saúde", "icone": "🏥"},
-        {"nome": "Moradia", "icone": "🏠"},
-        {"nome": "Educação", "icone": "📚"},
-        {"nome": "Outros", "icone": "✨"},
-    ]
+CATEGORIAS_PADRAO = [
+    {"id": None, "nome": "Salário", "icone": "💰", "padrao": True},
+    {"id": None, "nome": "Alimentação", "icone": "🍔", "padrao": True},
+    {"id": None, "nome": "Transporte", "icone": "🚗", "padrao": True},
+    {"id": None, "nome": "Lazer", "icone": "🎉", "padrao": True},
+    {"id": None, "nome": "Saúde", "icone": "🏥", "padrao": True},
+    {"id": None, "nome": "Moradia", "icone": "🏠", "padrao": True},
+    {"id": None, "nome": "Educação", "icone": "📚", "padrao": True},
+    {"id": None, "nome": "Outros", "icone": "✨", "padrao": True},
+]
+
+
+@router.get("/categorias/", response_model=list[CategoriaResponse])
+def listar_categorias(
+    db: Session = Depends(get_db),
+    user_id: int = Depends(obter_usuario_por_token),
+):
+    personalizadas = (
+        db.query(Categoria)
+        .filter(Categoria.user_id == user_id)
+        .order_by(Categoria.id.asc())
+        .all()
+    )
+    resultado = list(CATEGORIAS_PADRAO)
+    for cat in personalizadas:
+        resultado.append(
+            {"id": cat.id, "nome": cat.nome, "icone": cat.icone, "padrao": False}
+        )
+    return resultado
+
+
+@router.post("/categorias/", response_model=CategoriaResponse, status_code=status.HTTP_201_CREATED)
+def criar_categoria(
+    dados: CategoriaCreate,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(obter_usuario_por_token),
+):
+    nome_limpo = dados.nome.strip()
+    icone_limpo = (dados.icone or "✨").strip() or "✨"
+
+    nomes_existentes = {c["nome"].lower() for c in CATEGORIAS_PADRAO}
+    personalizadas = db.query(Categoria).filter(Categoria.user_id == user_id).all()
+    nomes_existentes.update(c.nome.strip().lower() for c in personalizadas)
+
+    if nome_limpo.lower() in nomes_existentes:
+        raise HTTPException(status_code=400, detail="Já existe uma categoria com esse nome.")
+
+    nova_cat = Categoria(nome=nome_limpo, icone=icone_limpo, user_id=user_id)
+    db.add(nova_cat)
+    db.commit()
+    db.refresh(nova_cat)
+    return {"id": nova_cat.id, "nome": nova_cat.nome, "icone": nova_cat.icone, "padrao": False}
+
+
+@router.delete("/categorias/{id}")
+def deletar_categoria(
+    id: int,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(obter_usuario_por_token),
+):
+    cat = db.query(Categoria).filter(Categoria.id == id, Categoria.user_id == user_id).first()
+    if not cat:
+        raise HTTPException(status_code=404, detail="Categoria personalizada não encontrada.")
+
+    db.delete(cat)
+    db.commit()
+    return {"message": "Categoria removida com sucesso"}
 
 
 @router.get("/transacoes/", response_model=list[GastoResponse])

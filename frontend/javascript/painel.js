@@ -99,9 +99,92 @@ function renderizarListaCategorias() {
     categorias.forEach(cat => {
         const chip = document.createElement('div');
         chip.className = 'category-chip';
-        chip.textContent = `${cat.icone} ${cat.nome}`;
+
+        const label = document.createElement('span');
+        label.textContent = `${cat.icone} ${cat.nome}`;
+        chip.appendChild(label);
+
+        if (!cat.padrao && cat.id !== null) {
+            const btnRem = document.createElement('button');
+            btnRem.type = 'button';
+            btnRem.className = 'btn-remove-cat';
+            btnRem.title = 'Remover categoria personalizada';
+            btnRem.textContent = '×';
+            btnRem.addEventListener('click', () => deletarCategoria(cat.id));
+            chip.appendChild(btnRem);
+        }
+
         container.appendChild(chip);
     });
+}
+
+function irParaNovaCategoria() {
+    switchTab('categorias');
+    const input = document.getElementById('txtNovaCategoriaNome');
+    if (input) input.focus();
+}
+
+async function adicionarCategoria(event) {
+    event.preventDefault();
+
+    const nomeInput = document.getElementById('txtNovaCategoriaNome');
+    const iconeInput = document.getElementById('txtNovaCategoriaIcone');
+    const btn = document.getElementById('btnAdicionarCategoria');
+
+    const nome = nomeInput.value.trim();
+    const icone = iconeInput.value.trim() || '✨';
+    if (!nome) return;
+
+    btn.disabled = true;
+    try {
+        const response = await fetch(`${API_URL}/categorias/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${obterTokenSalvo()}`
+            },
+            body: JSON.stringify({ nome, icone })
+        });
+
+        if (response.status === 401) {
+            await encerrarSessao();
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(await lerErroApi(response, "Não foi possível adicionar a categoria."));
+        }
+
+        nomeInput.value = '';
+        iconeInput.value = '✨';
+        await carregarCategorias();
+    } catch (error) {
+        alert(`Erro: ${traduzirErroRede(error)}`);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function deletarCategoria(id) {
+    if (!confirm("Deseja remover esta categoria personalizada?")) return;
+
+    try {
+        const response = await fetch(`${API_URL}/categorias/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${obterTokenSalvo()}` }
+        });
+
+        if (response.status === 401) {
+            await encerrarSessao();
+            return;
+        }
+        if (!response.ok) {
+            throw new Error(await lerErroApi(response, "Não foi possível remover a categoria."));
+        }
+
+        await carregarCategorias();
+    } catch (error) {
+        alert(`Erro: ${traduzirErroRede(error)}`);
+    }
 }
 
 async function carregarTransacoes() {
@@ -408,7 +491,12 @@ function switchTab(tabId, evt) {
 
     const activeSection = document.getElementById(`sec-${tabId}`);
     if (activeSection) activeSection.classList.add('active');
-    if (evt && evt.currentTarget) evt.currentTarget.classList.add('active');
+    if (evt && evt.currentTarget) {
+        evt.currentTarget.classList.add('active');
+    } else {
+        const navMatch = document.querySelector(`.nav-item[onclick*="'${tabId}'"]`);
+        if (navMatch) navMatch.classList.add('active');
+    }
 }
 
 async function logoutVisual() {

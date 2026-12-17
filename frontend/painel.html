@@ -1,15 +1,18 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FinançasPro - Dashboard</title>
-    <link rel="stylesheet" href="css/painel.css?v=2">
+    <link rel="stylesheet" href="css/painel.css?v=5">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
+
 <body>
 
     <div class="layout-container">
@@ -18,7 +21,7 @@
                 <span class="brand-icon">💰</span>
                 <span class="brand-name">FinançasPro</span>
             </div>
-            
+
             <nav class="nav-menu">
                 <a href="#" class="nav-item active" onclick="switchTab('dashboard', event)">
                     <span class="nav-icon">📊</span> Dashboard
@@ -50,7 +53,7 @@
             </header>
 
             <section id="sec-dashboard" class="content-section active">
-                
+
                 <div class="summary-cards">
                     <div class="card card-entrada">
                         <div class="card-header">
@@ -59,7 +62,7 @@
                         </div>
                         <div class="card-value">R$ 0,00</div>
                     </div>
-                    
+
                     <div class="card card-saida">
                         <div class="card-header">
                             <span class="card-title">Total Saídas</span>
@@ -67,7 +70,7 @@
                         </div>
                         <div class="card-value">R$ 0,00</div>
                     </div>
-                    
+
                     <div class="card card-saldo">
                         <div class="card-header">
                             <span class="card-title">Saldo Líquido</span>
@@ -88,7 +91,8 @@
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="txtValor">Valor (R$)</label>
-                                    <input type="number" step="0.01" min="0.01" id="txtValor" placeholder="0.00" required>
+                                    <input type="number" step="0.01" min="0.01" id="txtValor" placeholder="0.00"
+                                        required>
                                 </div>
                                 <div class="form-group">
                                     <label for="txtTipo">Tipo</label>
@@ -101,9 +105,13 @@
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="txtCategoria">Categoria</label>
-                                    <select id="txtCategoria" required>
-                                        <option value="" disabled selected>Carregando...</option>
-                                    </select>
+                                    <div class="category-input-row">
+                                        <select id="txtCategoria" required>
+                                            <option value="" disabled selected>Carregando...</option>
+                                        </select>
+                                        <button type="button" class="btn-icon-inline" onclick="irParaNovaCategoria()"
+                                            title="Adicionar nova categoria">➕</button>
+                                    </div>
                                 </div>
                                 <div class="form-group">
                                     <label for="txtData">Data do Lançamento</label>
@@ -111,8 +119,10 @@
                                 </div>
                             </div>
                             <div class="form-actions">
-                                <button type="submit" class="btn-primary" id="btnSalvarTransacao">Salvar Lançamento</button>
-                                <button type="button" class="btn-secondary" id="btnCancelarEdicao" onclick="cancelarEdicao()" style="display: none;">Cancelar</button>
+                                <button type="submit" class="btn-primary" id="btnSalvarTransacao">Salvar
+                                    Lançamento</button>
+                                <button type="button" class="btn-secondary" id="btnCancelarEdicao"
+                                    onclick="cancelarEdicao()" style="display: none;">Cancelar</button>
                             </div>
                         </form>
                     </div>
@@ -121,7 +131,8 @@
                         <h2>🥧 Distribuição de Gastos</h2>
                         <div class="chart-container">
                             <canvas id="gastosChart" style="display: none;"></canvas>
-                            <div class="placeholder-text" id="chartEmptyState">Adicione lançamentos para visualizar o gráfico.</div>
+                            <div class="placeholder-text" id="chartEmptyState">Adicione lançamentos para visualizar o
+                                gráfico.</div>
                         </div>
                     </div>
                 </div>
@@ -145,7 +156,8 @@
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td colspan="6" style="text-align:center; color: var(--text-secondary);">Carregando transações...</td>
+                                    <td colspan="6" style="text-align:center; color: var(--text-secondary);">Carregando
+                                        transações...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -155,8 +167,24 @@
 
             <section id="sec-categorias" class="content-section">
                 <div class="panel-box">
-                    <h2>🏷️ Categorias Disponíveis</h2>
-                    <p class="text-muted mt-10">Categorias integradas à sua conta para classificar entradas e saídas.</p>
+                    <h2>🏷️ Gerenciar Categorias</h2>
+                    <p class="text-muted mt-10">Crie novas categorias personalizadas ou visualize as disponíveis na sua
+                        conta.</p>
+
+                    <form id="formCategoria" class="category-form mt-20" onsubmit="adicionarCategoria(event)">
+                        <div class="form-group">
+                            <label for="txtNovaCategoriaNome">Nome da Categoria</label>
+                            <input type="text" id="txtNovaCategoriaNome"
+                                placeholder="Ex: Assinaturas, Pets, Investimentos" maxlength="40" required>
+                        </div>
+                        <div class="form-group category-emoji-group">
+                            <label for="txtNovaCategoriaIcone">Ícone (Emoji)</label>
+                            <input type="text" id="txtNovaCategoriaIcone" placeholder="✨" value="✨" maxlength="8">
+                        </div>
+                        <button type="submit" class="btn-primary" id="btnAdicionarCategoria">➕ Adicionar
+                            Categoria</button>
+                    </form>
+
                     <div id="listaCategorias" class="categories-grid mt-20"></div>
                 </div>
             </section>
@@ -176,7 +204,8 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="javascript/utils.js?v=4"></script>
-    <script src="javascript/painel.js?v=4"></script>
+    <script src="javascript/utils.js?v=5"></script>
+    <script src="javascript/painel.js?v=5"></script>
 </body>
+
 </html>

@@ -13,6 +13,18 @@ class User(Base):
     hashed_password = Column(String, nullable=True)
 
     gastos = relationship("Gasto", back_populates="owner", cascade="all, delete-orphan")
+    categorias = relationship("Categoria", back_populates="owner", cascade="all, delete-orphan")
+
+
+class Categoria(Base):
+    __tablename__ = "categorias"
+
+    id = Column(Integer, primary_key=True, index=True)
+    nome = Column(String, nullable=False)
+    icone = Column(String, nullable=False, default="✨")
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+
+    owner = relationship("User", back_populates="categorias")
 
 
 class Gasto(Base):
