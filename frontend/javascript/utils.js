@@ -4,9 +4,15 @@ const isLocalHost =
     window.location.hostname === "localhost" ||
     window.location.hostname === "127.0.0.1";
 
-const API_URL = isLocalHost
-    ? "http://127.0.0.1:8000"
-    : "https://controllerforgasts.onrender.com";
+const isServedByBackend =
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") &&
+    window.location.port &&
+    window.location.port !== "5500" &&
+    window.location.port !== "5173";
+
+const API_URL = isServedByBackend
+    ? window.location.origin
+    : (isLocalHost ? "http://127.0.0.1:8000" : "https://controllerforgasts.onrender.com");
 
 let supabaseClient = null;
 let supabaseInitPromise = null;
