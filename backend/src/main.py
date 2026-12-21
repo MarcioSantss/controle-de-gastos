@@ -1,7 +1,7 @@
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from src.config import settings
@@ -51,6 +51,13 @@ if frontend_dir.exists():
 
 @app.get("/")
 def root():
+    if frontend_dir.exists():
+        return RedirectResponse(url="/app/index.html")
+    return health()
+
+
+@app.get("/health")
+def health():
     return {
         "status": "Backend online!",
         "database": db_status,

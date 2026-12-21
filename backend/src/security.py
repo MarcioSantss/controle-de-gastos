@@ -1,10 +1,15 @@
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
+import time
 import urllib.error
 import urllib.request
 import bcrypt
 from jose import JWTError, jwt
 from src.config import settings
+
+_SUPABASE_TOKEN_CACHE: dict[str, tuple[float, dict]] = {}
+_CACHE_TTL_SECONDS = 60
 
 
 def get_password_hash(password: str) -> str:
@@ -36,9 +41,15 @@ def decode_access_token(token: str) -> int | None:
 
 
 def verify_supabase_token(token: str) -> dict | None:
-    """Valida o access_token do Supabase Auth via endpoint /auth/v1/user."""
+    """Valida o access_token do Supabase Auth via /auth/v1/user com cache curto."""
     if not settings.SUPABASE_URL or not settings.SUPABASE_ANON_KEY:
         return None
+
+    token_key = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    now = time.monotonic()
+    cached = _SUPABASE_TOKEN_CACHE.get(token_key)
+    if cached and cached[0] > now:
+        return cached[1]
 
     base_url = settings.SUPABASE_URL.rstrip("/")
     req = urllib.request.Request(
@@ -57,10 +68,13 @@ def verify_supabase_token(token: str) -> dict | None:
             email = (data.get("email") or "").strip().lower()
             metadata = data.get("user_metadata") or {}
             nome = (metadata.get("nome") or metadata.get("full_name") or email.split("@")[0] or "Usuário").strip()
-            return {
+            result = {
                 "supabase_id": data["id"],
                 "email": email,
                 "nome": nome,
             }
+            _SUPABASE_TOKEN_CACHE[token_key] = (now + _CACHE_TTL_SECONDS, result)
+            return result
     except (urllib.error.URLError, urllib.error.HTTPError, KeyError, json.JSONDecodeError, TimeoutError):
+        _SUPABASE_TOKEN_CACHE.pop(token_key, None)
         return None
