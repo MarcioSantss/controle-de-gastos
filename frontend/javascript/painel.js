@@ -322,14 +322,28 @@ function renderizarTabelaTransacoes() {
     const tbody = document.querySelector('.data-table tbody');
     if (!tbody) return;
 
-    if (transacoes.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-secondary);">Nenhum lançamento encontrado. Comece adicionando um acima!</td></tr>';
+    const busca = (document.getElementById('filtroBusca')?.value || '').trim().toLowerCase();
+    const tipoFiltro = document.getElementById('filtroTipo')?.value || 'todos';
+
+    const listaFiltrada = transacoes.filter(t => {
+        const bateTipo = tipoFiltro === 'todos' || t.tipo === tipoFiltro;
+        const bateBusca = !busca ||
+            String(t.descricao).toLowerCase().includes(busca) ||
+            String(t.categoria).toLowerCase().includes(busca);
+        return bateTipo && bateBusca;
+    });
+
+    if (listaFiltrada.length === 0) {
+        const msg = transacoes.length === 0
+            ? 'Nenhum lançamento encontrado. Comece adicionando um acima!'
+            : 'Nenhum lançamento corresponde aos filtros aplicados.';
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-secondary);">${msg}</td></tr>`;
         return;
     }
 
     tbody.innerHTML = '';
 
-    transacoes.forEach(t => {
+    listaFiltrada.forEach(t => {
         const dataObj = new Date(`${t.data}T00:00:00`);
         const dataFormatada = Number.isNaN(dataObj.getTime()) ? t.data : dataObj.toLocaleDateString('pt-BR');
         const classeTipo = t.tipo === 'entrada' ? 'text-success' : 'text-danger';

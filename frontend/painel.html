@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FinançasPro - Dashboard</title>
-    <link rel="stylesheet" href="css/painel.css?v=6">
+    <link rel="stylesheet" href="css/painel.css?v=8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
@@ -149,7 +149,15 @@
                 <div class="panel-box mt-20">
                     <div class="flex-between">
                         <h2>📋 Últimas Transações</h2>
-                        <button class="btn-secondary" onclick="exportarCSV()">Exportar CSV</button>
+                        <div class="table-filters">
+                            <input type="text" id="filtroBusca" class="filter-input" placeholder="Buscar descrição ou categoria..." oninput="renderizarTabelaTransacoes()">
+                            <select id="filtroTipo" class="filter-select" onchange="renderizarTabelaTransacoes()">
+                                <option value="todos">Todos</option>
+                                <option value="entrada">Entradas</option>
+                                <option value="saida">Saídas</option>
+                            </select>
+                            <button class="btn-secondary" onclick="exportarCSV()">Exportar CSV</button>
+                        </div>
                     </div>
                     <div class="table-responsive mt-15" tabindex="0" role="region" aria-label="Últimas Transações">
                         <table class="data-table">
@@ -227,8 +235,8 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="javascript/utils.js?v=7"></script>
-    <script src="javascript/painel.js?v=7"></script>
+    <script src="javascript/utils.js?v=8"></script>
+    <script src="javascript/painel.js?v=8"></script>
 </body>
 
 </html>

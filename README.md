@@ -116,7 +116,8 @@ Depois, abra no navegador:
 
 | Método | Rota | Autenticação | Descrição |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/` | Pública | Status da API, modo do banco e Supabase Auth |
+| `GET` | `/` | Pública | Redireciona para `/app/index.html` |
+| `GET` | `/health` | Pública | Status da API, modo do banco e Supabase Auth |
 | `GET` | `/config` | Pública | Configuração pública do Supabase para o frontend |
 | `POST` | `/usuarios/` | Pública | Cadastro local (fallback sem Supabase) |
 | `POST` | `/usuarios/login` | Pública | Login local com JWT (fallback sem Supabase) |

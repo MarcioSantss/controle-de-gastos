@@ -5,10 +5,8 @@ const isLocalHost =
     window.location.hostname === "127.0.0.1";
 
 const isServedByBackend =
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") &&
-    window.location.port &&
-    window.location.port !== "5500" &&
-    window.location.port !== "5173";
+    window.location.pathname.startsWith("/app") &&
+    window.location.protocol.startsWith("http");
 
 const API_URL = isServedByBackend
     ? window.location.origin
